@@ -25,7 +25,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(session({
     secret: process.env.SESSION_SECRET || 'fallback-secret-change-me',
     resave: false,
-    saveUninitialized: false,
+    saveUninitialized: true, // <--- FIX: Forces session to save immediately
     cookie: {
         httpOnly: true,
         sameSite: 'lax',

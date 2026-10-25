@@ -1,5 +1,8 @@
 (function () {
-    const SCHEDULES = window.SCHEDULES || {};
+    const rawScheduleData = document.getElementById('schedule-data');
+    if (!rawScheduleData) return;
+
+    const SCHEDULES = JSON.parse(rawScheduleData.textContent || '{}');
     const DAY_INDEX = { Sunday:0, Monday:1, Tuesday:2, Wednesday:3, Thursday:4, Friday:5, Saturday:6 };
 
     function nextDateFor(dayName) {
@@ -32,6 +35,9 @@
         document.getElementById('formMsg').className = 'form-msg';
         document.getElementById('bookingForm').reset();
         document.getElementById('facultyId').value = id;
+        
+        const dateInput = document.getElementById('bookingDate');
+        if (dateInput) dateInput.min = new Date().toISOString().split("T")[0];
 
         const slotList = document.getElementById('slotList');
         slotList.innerHTML = '';
@@ -94,12 +100,29 @@
         const original = submitBtn.textContent;
         submitBtn.disabled = true;
         submitBtn.textContent = 'Submitting…';
-        msgBox.textContent = '';
+        msgBox.textContent = 'Processing...';
+        msgBox.className = 'form-msg';
 
-        const formData = new FormData(document.getElementById('bookingForm'));
+        // THIS IS THE FIX: Using URLSearchParams so Express can read the data
+        const formData = new URLSearchParams(new FormData(document.getElementById('bookingForm')));
 
-        fetch('/book-action', { method: 'POST', body: formData })
-            .then(r => r.json())
+        fetch('/book-action', { 
+            method: 'POST', 
+            body: formData,
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            }
+        })
+            .then(async r => {
+                const text = await r.text();
+                try {
+                    return JSON.parse(text);
+                } catch(e) {
+                    if (r.status === 419) throw new Error('Session expired. Please refresh (Ctrl+F5) and log in again.');
+                    if (r.status === 500) throw new Error('Server crashed. Check your VS Code terminal.');
+                    throw new Error('Server error: ' + r.status);
+                }
+            })
             .then(data => {
                 msgBox.textContent = data.message;
                 msgBox.className = 'form-msg ' + (data.ok ? 'is-success' : 'is-error');
@@ -108,8 +131,9 @@
                     document.querySelector('textarea[name="notes"]').value = '';
                 }
             })
-            .catch(() => {
-                msgBox.textContent = 'Network error. Please try again.';
+            .catch((err) => {
+                console.error(err);
+                msgBox.textContent = err.message;
                 msgBox.className = 'form-msg is-error';
             })
             .finally(() => {

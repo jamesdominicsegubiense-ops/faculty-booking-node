@@ -152,8 +152,3 @@
 <script id="schedule-data" type="application/json">
     <%- JSON.stringify(schedulesByFaculty || {}) %>
 </script>
-
-<script>
-    var rawScheduleData = document.getElementById('schedule-data').textContent;
-    window.SCHEDULES = JSON.parse(rawScheduleData || '{}');
-</script>

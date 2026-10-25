@@ -11,58 +11,62 @@ const DEPARTMENTS = [
 ];
 
 /* ---------- HOMEPAGE ---------- */
-router.get('/', async (req, res) => {
-    const q = (req.query.q || '').trim();
-    const dept = (req.query.dept || '').trim();
-    const mode = (req.query.mode || '').trim();
+router.get('/', async (req, res, next) => {
+    try {
+        const q = (req.query.q || '').trim();
+        const dept = (req.query.dept || '').trim();
+        const mode = (req.query.mode || '').trim();
 
-    let sql = `SELECT u.id, u.full_name, u.email,
-                      p.department, p.office_location, p.bio, p.consultation_mode
-               FROM users u
-               INNER JOIN faculty_profiles p ON p.user_id = u.id
-               WHERE u.role = 'faculty' AND u.is_active = 1`;
-    const params = [];
+        let sql = `SELECT u.id, u.full_name, u.email,
+                          p.department, p.office_location, p.bio, p.consultation_mode
+                   FROM users u
+                   INNER JOIN faculty_profiles p ON p.user_id = u.id
+                   WHERE u.role = 'faculty' AND u.is_active = 1`;
+        const params = [];
 
-    if (q) {
-        sql += ' AND (u.full_name LIKE ? OR p.department LIKE ? OR p.bio LIKE ?)';
-        params.push(`%${q}%`, `%${q}%`, `%${q}%`);
-    }
-    if (dept) { sql += ' AND p.department = ?'; params.push(dept); }
-    if (mode) { sql += ' AND p.consultation_mode = ?'; params.push(mode); }
-    sql += ' ORDER BY u.full_name ASC';
+        if (q) {
+            sql += ' AND (u.full_name LIKE ? OR p.department LIKE ? OR p.bio LIKE ?)';
+            params.push(`%${q}%`, `%${q}%`, `%${q}%`);
+        }
+        if (dept) { sql += ' AND p.department = ?'; params.push(dept); }
+        if (mode) { sql += ' AND p.consultation_mode = ?'; params.push(mode); }
+        sql += ' ORDER BY u.full_name ASC';
 
-    const [facultyList] = await pool.query(sql, params);
+        const [facultyList] = await pool.query(sql, params);
 
-    // Schedules
-    const schedulesByFaculty = {};
-    if (facultyList.length) {
-        const ids = facultyList.map(f => f.id);
-        const [schedules] = await pool.query(
-            `SELECT id, faculty_id, day_of_week, slot_date, start_time, end_time
-             FROM schedules
-             WHERE is_active = 1 AND faculty_id IN (?)
-             ORDER BY slot_date ASC, start_time ASC`,
-            [ids]
-        );
-        schedules.forEach(s => {
-            if (!schedulesByFaculty[s.faculty_id]) schedulesByFaculty[s.faculty_id] = [];
-            schedulesByFaculty[s.faculty_id].push({
-                id: s.id,
-                day_of_week: s.day_of_week,
-                slot_date: s.slot_date,
-                start_time: s.start_time,
-                end_time: s.end_time,
+        // Schedules
+        const schedulesByFaculty = {};
+        if (facultyList.length) {
+            const ids = facultyList.map(f => f.id);
+            const [schedules] = await pool.query(
+                `SELECT id, faculty_id, day_of_week, slot_date, start_time, end_time
+                 FROM schedules
+                 WHERE is_active = 1 AND faculty_id IN (?)
+                 ORDER BY slot_date ASC, start_time ASC`,
+                [ids]
+            );
+            schedules.forEach(s => {
+                if (!schedulesByFaculty[s.faculty_id]) schedulesByFaculty[s.faculty_id] = [];
+                schedulesByFaculty[s.faculty_id].push({
+                    id: s.id,
+                    day_of_week: s.day_of_week,
+                    slot_date: s.slot_date,
+                    start_time: s.start_time,
+                    end_time: s.end_time,
+                });
             });
-        });
-    }
+        }
 
-    res.render('index', {
-        title: 'Home',
-        facultyList,
-        departments: DEPARTMENTS,
-        schedulesByFaculty,
-        q, dept, mode,
-    });
+        res.render('index', {
+            title: 'Home',
+            facultyList,
+            departments: DEPARTMENTS,
+            schedulesByFaculty,
+            q, dept, mode,
+        });
+    } catch (err) {
+        next(err); // This sends the error to your global error handler
+    }
 });
 
 /* ---------- BOOK ACTION (JSON) ---------- */
@@ -92,7 +96,6 @@ router.post('/book-action', async (req, res) => {
         if (!slots.length) { conn.release(); return respond(false, 'Slot not available.', {}, 404); }
         const slot = slots[0];
 
-        // Date/day match check
         if (slot.slot_date) {
             if (booking_date !== slot.slot_date) {
                 conn.release();
@@ -103,7 +106,7 @@ router.post('/book-action', async (req, res) => {
             const reqDay = days[new Date(booking_date + 'T00:00:00').getDay()];
             if (reqDay !== slot.day_of_week) {
                 conn.release();
-                return respond(false, 'Date does not match slot\'s day of week.', {}, 422);
+                return respond(false, `Date must be a ${slot.day_of_week}.`, {}, 422);
             }
         }
 
@@ -139,7 +142,7 @@ router.post('/book-action', async (req, res) => {
     } catch (err) {
         await conn.rollback(); conn.release();
         console.error(err);
-        respond(false, 'Something went wrong.', {}, 500);
+        respond(false, 'Database Error: ' + err.message, {}, 500);
     }
 });
 

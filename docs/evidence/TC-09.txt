@@ -1,0 +1,6 @@
+TC-09 — Purpose of 4 characters is refused
+Run: 2026-12-20T02:34:41.829Z
+
+=> status 422 Purpose must be 5–150 characters.
+
+RESULT: Pass

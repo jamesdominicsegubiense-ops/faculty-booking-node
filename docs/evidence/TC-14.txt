@@ -1,0 +1,6 @@
+TC-14 — Student cannot cancel another student's booking
+Run: 2026-12-20T02:34:42.000Z
+
+=> booking still exists: true
+
+RESULT: Pass

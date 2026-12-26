@@ -1,0 +1,6 @@
+TC-15 — Student is refused the admin dashboard (403)
+Run: 2026-12-20T02:34:42.003Z
+
+=> status 403
+
+RESULT: Pass

@@ -26,7 +26,7 @@ router.post('/my-bookings/cancel', requireRole('student'), async (req, res) => {
     );
     req.flash(result.affectedRows ? 'success' : 'error',
               result.affectedRows ? 'Request cancelled.' : 'That booking cannot be cancelled.');
-    res.redirect('/my-bookings');
+    res.redirect(303, '/my-bookings');
 });
 
 module.exports = router;

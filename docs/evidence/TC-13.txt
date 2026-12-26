@@ -1,0 +1,6 @@
+TC-13 — Booking date in the past is refused
+Run: 2026-12-20T02:34:41.920Z
+
+=> status 422 Please choose a valid future date.
+
+RESULT: Pass

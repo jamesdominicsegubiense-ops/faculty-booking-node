@@ -1,0 +1,6 @@
+TC-12 — Second student cannot book the same slot (double booking)
+Run: 2026-12-20T02:34:41.918Z
+
+=> status 409 Sorry, that slot was just taken.
+
+RESULT: Pass

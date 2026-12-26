@@ -1,0 +1,6 @@
+TC-19 — Faculty cannot change another faculty member's booking
+Run: 2026-12-20T02:34:42.099Z
+
+=> status still Approved
+
+RESULT: Pass

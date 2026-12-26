@@ -1,0 +1,6 @@
+TC-21 — Admin dashboard opens (activity log present)
+Run: 2026-12-20T02:34:42.186Z
+
+=> status 200
+
+RESULT: Pass

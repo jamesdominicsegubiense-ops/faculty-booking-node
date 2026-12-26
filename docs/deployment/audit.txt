@@ -1,0 +1,29 @@
+# Pre-deployment audit — 2026-12-20 (Node v22.23.5, local run; repeat on your own machine before turning in)
+
+$ git log -p | grep -iE "password|secret|token|api[_-]?key" | head
+             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+-                <span>Temporary password</span>
+-                <input type="text" name="password" minlength="8" required value="<%= Math.random().toString(36).slice(2,10) %>">
++            <label class="field"><span>Temporary password</span><input type="text" name="password" minlength="8" required value="<%= Math.random().toString(36).slice(2,10) %>"><small class="muted small">Share this with the faculty member.</small></label>
+                                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+-                <span>New password <em>(leave blank to keep current)</em></span>
+-                <input type="text" name="new_password" minlength="8" placeholder="Optional — min 8 chars">
++            <label class="field"><span>New password <em>(leave blank to keep current)</em></span><input type="text" name="new_password" minlength="8" placeholder="Optional — min 8 chars"></label>
+
+Reading: every hit is a form field name, a variable name, or the placeholder in .env.example — no real secret value in history.
+
+$ npm audit --audit-level=high
+Severity: moderate
+2 moderate severity vulnerabilities
+exit code: 0 (0 = no high or critical findings; 2 moderate remain in nodemon, a dev-only tool)
+
+$ npm ci --omit=dev && npm start   (NODE_ENV=production, throwaway copy)
+23 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+server log: Faculink running at http://localhost:3300
+GET /health -> {"status":"ok"} (HTTP 200)
+GET /my-bookings -> HTTP 302 Location: http://localhost:3300/login

@@ -1,8 +1,12 @@
-DROP DATABASE IF EXISTS faculty_booking_db;
-CREATE DATABASE faculty_booking_db
-    DEFAULT CHARACTER SET utf8mb4
-    DEFAULT COLLATE utf8mb4_unicode_ci;
-USE faculty_booking_db;
+-- Faculink schema. Safe to re-run: drops tables (children first) then recreates them.
+-- The database itself must already exist (managed hosts create it for you).
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS activity_logs;
+DROP TABLE IF EXISTS bookings;
+DROP TABLE IF EXISTS schedules;
+DROP TABLE IF EXISTS faculty_profiles;
+DROP TABLE IF EXISTS users;
+
 
 CREATE TABLE users (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -62,16 +66,19 @@ CREATE TABLE bookings (
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- SEED DATA — password for ALL: password123
--- Hash generated with bcryptjs (10 rounds)
-INSERT INTO users (full_name, email, password_hash, role) VALUES
-('Dr. Elena Marquez',   'elena.marquez@university.edu',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'faculty'),
-('Prof. Daniel Okafor', 'daniel.okafor@university.edu',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'faculty'),
-('Dr. Sofia Reyes',     'sofia.reyes@university.edu',    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'faculty'),
-('Mark Villanueva',     'mark.villanueva@student.edu',   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'student'),
-('Admin User',          'admin@university.edu',          '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'admin');
+CREATE TABLE activity_logs (
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT UNSIGNED NOT NULL,
+    action     VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_log_user FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-INSERT INTO faculty_profiles (user_id, department, office_location, bio, consultation_mode) VALUES
-(1, 'Computer Science', 'Room 304, Tech Building', 'Specializes in databases and software architecture.', 'In-Person'),
-(2, 'Information System', 'Room 212, Science Hall', 'Focuses on networking and cybersecurity.', 'Hybrid'),
-(3, 'Information Technology', 'Online / Room 118, IT Center', 'Cloud infrastructure specialist.', 'Online');
+-- Login sessions (used by express-mysql-session outside of tests)
+CREATE TABLE sessions (
+    session_id VARCHAR(128) COLLATE utf8mb4_bin NOT NULL,
+    expires    INT UNSIGNED NOT NULL,
+    data       MEDIUMTEXT COLLATE utf8mb4_bin,
+    PRIMARY KEY (session_id)
+) ENGINE=InnoDB;

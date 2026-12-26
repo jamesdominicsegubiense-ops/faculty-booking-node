@@ -41,7 +41,7 @@ router.post('/update-status', async (req, res) => {
 
     if (!['Approved', 'Declined', 'Completed'].includes(status)) {
         req.flash('error', 'Invalid action.');
-        return res.redirect('/faculty/dashboard');
+        return res.redirect(303, '/faculty/dashboard');
     }
 
     const requiredFrom = status === 'Completed' ? 'Approved' : 'Pending';
@@ -52,7 +52,7 @@ router.post('/update-status', async (req, res) => {
 
     req.flash(result.affectedRows ? 'success' : 'error',
               result.affectedRows ? `Booking marked as ${status}.` : 'Cannot update that booking.');
-    res.redirect('/faculty/dashboard');
+    res.redirect(303, '/faculty/dashboard');
 });
 
 /* ---------- PROFILE ---------- */
@@ -76,11 +76,11 @@ router.post('/profile', async (req, res) => {
 
     if (!['In-Person', 'Online', 'Hybrid'].includes(consultation_mode)) {
         req.flash('error', 'Invalid consultation mode.');
-        return res.redirect('/faculty/profile');
+        return res.redirect(303, '/faculty/profile');
     }
     if ((bio || '').length > 1000 || (office_location || '').length > 100) {
         req.flash('error', 'Input too long.');
-        return res.redirect('/faculty/profile');
+        return res.redirect(303, '/faculty/profile');
     }
 
     await pool.query(
@@ -89,7 +89,7 @@ router.post('/profile', async (req, res) => {
         [office_location || null, bio || null, consultation_mode, me.id]
     );
     req.flash('success', 'Profile updated successfully.');
-    res.redirect('/faculty/profile');
+    res.redirect(303, '/faculty/profile');
 });
 
 /* ---------- SCHEDULES ---------- */
@@ -110,11 +110,11 @@ router.post('/schedules/add', async (req, res) => {
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(slot_date) || slot_date < new Date().toISOString().slice(0, 10)) {
         req.flash('error', 'Please choose a valid future date.');
-        return res.redirect('/faculty/schedules');
+        return res.redirect(303, '/faculty/schedules');
     }
     if (!/^\d{2}:\d{2}$/.test(start_time) || !/^\d{2}:\d{2}$/.test(end_time) || start_time >= end_time) {
         req.flash('error', 'Invalid time range.');
-        return res.redirect('/faculty/schedules');
+        return res.redirect(303, '/faculty/schedules');
     }
 
     const [overlap] = await pool.query(
@@ -124,7 +124,7 @@ router.post('/schedules/add', async (req, res) => {
     );
     if (overlap.length) {
         req.flash('error', 'That slot overlaps with an existing schedule.');
-        return res.redirect('/faculty/schedules');
+        return res.redirect(303, '/faculty/schedules');
     }
 
     const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -135,7 +135,7 @@ router.post('/schedules/add', async (req, res) => {
         [me.id, slot_date, dayName, start_time + ':00', end_time + ':00']
     );
     req.flash('success', `Slot added for ${slot_date}.`);
-    res.redirect('/faculty/schedules');
+    res.redirect(303, '/faculty/schedules');
 });
 
 router.post('/schedules/toggle', async (req, res) => {
@@ -143,7 +143,7 @@ router.post('/schedules/toggle', async (req, res) => {
     await pool.query('UPDATE schedules SET is_active = NOT is_active WHERE id = ? AND faculty_id = ?',
         [req.body.schedule_id, me.id]);
     req.flash('success', 'Slot status updated.');
-    res.redirect('/faculty/schedules');
+    res.redirect(303, '/faculty/schedules');
 });
 
 router.post('/schedules/delete', async (req, res) => {
@@ -157,12 +157,12 @@ router.post('/schedules/delete', async (req, res) => {
     );
     if (cnt > 0) {
         req.flash('error', 'Cannot delete — this slot has upcoming bookings.');
-        return res.redirect('/faculty/schedules');
+        return res.redirect(303, '/faculty/schedules');
     }
 
     await pool.query('DELETE FROM schedules WHERE id = ? AND faculty_id = ?', [id, me.id]);
     req.flash('success', 'Slot removed.');
-    res.redirect('/faculty/schedules');
+    res.redirect(303, '/faculty/schedules');
 });
 
 module.exports = router;

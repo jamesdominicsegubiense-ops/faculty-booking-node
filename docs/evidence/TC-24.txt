@@ -1,0 +1,6 @@
+TC-24 — Admin cannot delete the last remaining admin
+Run: 2026-12-20T02:34:42.290Z
+
+=> admin still exists: true
+
+RESULT: Pass

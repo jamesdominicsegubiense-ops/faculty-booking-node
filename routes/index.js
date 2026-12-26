@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/database');
+const { validateBooking } = require('../lib/validation');
 
 const DEPARTMENTS = [
     'Computer Science',
@@ -78,19 +79,20 @@ router.post('/book-action', async (req, res) => {
     if (!user) return respond(false, 'Please log in to book.', {}, 401);
     if (user.role !== 'student') return respond(false, 'Only students can book.', {}, 403);
 
-    const { faculty_id, schedule_id, booking_date, purpose, notes } = req.body;
+    const { faculty_id, schedule_id } = req.body;
+    if (!/^\d+$/.test(String(faculty_id || '')) || !/^\d+$/.test(String(schedule_id || '')))
+        return respond(false, 'Invalid selection.', {}, 422);
 
-    if (!faculty_id || !schedule_id) return respond(false, 'Invalid selection.', {}, 422);
-    if (!booking_date || booking_date < new Date().toISOString().slice(0, 10))
-        return respond(false, 'Please choose a valid future date.', {}, 422);
-    if (!purpose || purpose.length > 150)
-        return respond(false, 'Purpose is required (max 150 chars).', {}, 422);
-    if (notes && notes.length > 500) return respond(false, 'Notes max 500 chars.', {}, 422);
+    const check = validateBooking(req.body);
+    if (!check.valid) return respond(false, check.errors[0], { errors: check.errors }, 422);
+    const { booking_date, purpose, notes } = check.value;
 
     const conn = await pool.getConnection();
     try {
         const [slots] = await conn.query(
-            'SELECT * FROM schedules WHERE id = ? AND faculty_id = ? AND is_active = 1 LIMIT 1',
+            `SELECT s.* FROM schedules s
+             INNER JOIN users u ON u.id = s.faculty_id AND u.role = 'faculty' AND u.is_active = 1
+             WHERE s.id = ? AND s.faculty_id = ? AND s.is_active = 1 LIMIT 1`,
             [schedule_id, faculty_id]
         );
         if (!slots.length) { conn.release(); return respond(false, 'Slot not available.', {}, 404); }
@@ -130,7 +132,7 @@ router.post('/book-action', async (req, res) => {
             `INSERT INTO bookings
                 (student_id, faculty_id, schedule_id, booking_date, start_time, end_time, purpose, notes, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')`,
-            [user.id, faculty_id, schedule_id, booking_date, slot.start_time, slot.end_time, purpose, notes || null]
+            [user.id, faculty_id, schedule_id, booking_date, slot.start_time, slot.end_time, purpose, notes]
         );
 
         await conn.commit();
@@ -142,7 +144,7 @@ router.post('/book-action', async (req, res) => {
     } catch (err) {
         await conn.rollback(); conn.release();
         console.error(err);
-        respond(false, 'Database Error: ' + err.message, {}, 500);
+        respond(false, 'Something went wrong. Please try again.', {}, 500);
     }
 });
 

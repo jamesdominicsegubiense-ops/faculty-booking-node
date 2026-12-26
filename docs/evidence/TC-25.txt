@@ -1,0 +1,6 @@
+TC-25 — Booking status is shown as text, not colour alone
+Run: 2026-12-20T02:34:42.294Z
+
+=> status text present in HTML: true
+
+RESULT: Pass

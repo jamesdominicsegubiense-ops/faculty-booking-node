@@ -1,0 +1,158 @@
+[
+  {
+    "id": "TC-01",
+    "title": "Register a new student (valid data)",
+    "verdict": "Pass",
+    "actual": "status 303 redirect / role student"
+  },
+  {
+    "id": "TC-02",
+    "title": "Password of 7 characters is refused",
+    "verdict": "Pass",
+    "actual": "status 422 | message shown: true | name kept: true"
+  },
+  {
+    "id": "TC-03",
+    "title": "Password of exactly 8 characters is accepted",
+    "verdict": "Pass",
+    "actual": "status 303 redirect /"
+  },
+  {
+    "id": "TC-04",
+    "title": "Register with an e-mail that already exists",
+    "verdict": "Pass",
+    "actual": "status 422 | message shown: true"
+  },
+  {
+    "id": "TC-05",
+    "title": "Student logs in and lands on the home page",
+    "verdict": "Pass",
+    "actual": "status 303 redirect /"
+  },
+  {
+    "id": "TC-06",
+    "title": "Wrong password gives a generic error",
+    "verdict": "Pass",
+    "actual": "status 401 | generic message: true"
+  },
+  {
+    "id": "TC-07",
+    "title": "SQL injection string ' OR 1=1 -- in the e-mail field",
+    "verdict": "Pass",
+    "actual": "status 401 no redirect: true"
+  },
+  {
+    "id": "TC-08",
+    "title": "Registration form cannot choose a role (role=admin posted)",
+    "verdict": "Pass",
+    "actual": "stored role = student"
+  },
+  {
+    "id": "TC-09",
+    "title": "Purpose of 4 characters is refused",
+    "verdict": "Pass",
+    "actual": "status 422 Purpose must be 5–150 characters."
+  },
+  {
+    "id": "TC-10",
+    "title": "Purpose of 151 characters is refused",
+    "verdict": "Pass",
+    "actual": "status 422 Purpose must be 5–150 characters."
+  },
+  {
+    "id": "TC-11",
+    "title": "Valid booking is created as Pending",
+    "verdict": "Pass",
+    "actual": "status 200 {\"ok\":true,\"message\":\"Request submitted! Wait for faculty to review.\",\"booking_id\":1,\"status\":\"Pending\"}"
+  },
+  {
+    "id": "TC-12",
+    "title": "Second student cannot book the same slot (double booking)",
+    "verdict": "Pass",
+    "actual": "status 409 Sorry, that slot was just taken."
+  },
+  {
+    "id": "TC-13",
+    "title": "Booking date in the past is refused",
+    "verdict": "Pass",
+    "actual": "status 422 Please choose a valid future date."
+  },
+  {
+    "id": "TC-14",
+    "title": "Student cannot cancel another student's booking",
+    "verdict": "Pass",
+    "actual": "booking still exists: true"
+  },
+  {
+    "id": "TC-15",
+    "title": "Student is refused the admin dashboard (403)",
+    "verdict": "Pass",
+    "actual": "status 403"
+  },
+  {
+    "id": "TC-16",
+    "title": "Anonymous visitor is redirected to /login",
+    "verdict": "Pass",
+    "actual": "status 302 Location /login"
+  },
+  {
+    "id": "TC-17",
+    "title": "POST without a CSRF token is refused (403)",
+    "verdict": "Pass",
+    "actual": "status 403"
+  },
+  {
+    "id": "TC-18",
+    "title": "Faculty approves own pending booking",
+    "verdict": "Pass",
+    "actual": "status now Approved"
+  },
+  {
+    "id": "TC-19",
+    "title": "Faculty cannot change another faculty member's booking",
+    "verdict": "Pass",
+    "actual": "status still Approved"
+  },
+  {
+    "id": "TC-20",
+    "title": "Faculty cannot add an overlapping slot",
+    "verdict": "Pass",
+    "actual": "slots on that date: 1"
+  },
+  {
+    "id": "TC-21",
+    "title": "Admin dashboard opens (activity log present)",
+    "verdict": "Pass",
+    "actual": "status 200"
+  },
+  {
+    "id": "TC-22",
+    "title": "Admin creates a faculty account",
+    "verdict": "Pass",
+    "actual": "role faculty"
+  },
+  {
+    "id": "TC-23",
+    "title": "CSV export keeps ñ readable in Excel (UTF-8 BOM)",
+    "verdict": "Pass",
+    "actual": "status 200 | BOM: true | contains Peñalosa: true"
+  },
+  {
+    "id": "TC-24",
+    "title": "Admin cannot delete the last remaining admin",
+    "verdict": "Pass",
+    "actual": "admin still exists: true"
+  },
+  {
+    "id": "TC-25",
+    "title": "Booking status is shown as text, not colour alone",
+    "verdict": "Pass",
+    "actual": "status text present in HTML: true"
+  },
+  {
+    "id": "TC-26",
+    "title": "Logout is a POST and ends the session",
+    "verdict": "Pass",
+    "actual": "GET /logout 404 | POST /logout 303 | then /my-bookings -> 302 /login"
+  }
+]

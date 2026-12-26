@@ -1,0 +1,6 @@
+TC-02 — Password of 7 characters is refused
+Run: 2026-12-20T02:34:41.434Z
+
+=> status 422 | message shown: true | name kept: true
+
+RESULT: Pass

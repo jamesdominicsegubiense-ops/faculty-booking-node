@@ -1,39 +1,36 @@
-### 2. `REQUIREMENTS.md`
+# Requirements Document: Faculty Consultation Booking System (Faculink)
 
-```
-# Requirements Document: Faculty Consultation Booking System
+Requirement ids are used by `docs/testing/test-cases.md`. Priority: **Must** = needed for the showcase, **Should** = important, not blocking.
 
 ## 1. Users and Stakeholders
 
-* **Students:** Primary users who need to book, view, and manage consultation schedules with faculty members.
-* **Faculty Members:** Secondary users who manage their availability, view scheduled consultations, approve/decline appointments, and log consultation notes.
-* **Administrators:** System managers responsible for user accounts, monitoring system activity, and overseeing bookings.
-* **University Administration:** Stakeholders interested in increasing faculty-student engagement and tracking consultation metrics.
+* **Students** — book, view, and cancel consultations with faculty.
+* **Faculty members** — publish availability, approve / decline / complete bookings.
+* **Administrators** — create faculty accounts, deactivate users, export reports.
+* **University administration** — wants faculty–student engagement metrics.
 
 ## 2. Functional Requirements
 
-* **User Authentication:** Users (students and faculty) must be able to securely register, log in, and maintain a session.
-* **Access Control:** Role-based access control ensuring students only see student booking features and faculty/admins see management dashboards.
-* **Consultation Booking:** Students can select available time slots from faculty schedules and book consultation sessions with specific topics/purposes.
-* **Double-Booking Prevention:** The system must prevent a student from booking a time slot that is already taken or pending.
-* **Appointment Management:** Faculty members can view upcoming bookings and manage their appointment statuses (Approve, Decline, Complete).
-* **Admin Management:** Admins can create faculty accounts, deactivate users, and export consultation reports.
-* **Input Validation:** Form inputs (such as login credentials, booking forms, and user profile updates) must be validated on both client and server sides to prevent invalid data or injection.
+| Id | Requirement | Priority |
+| --- | --- | --- |
+| FR-01 | Users register (students only), log in, keep a session, and log out. | Must |
+| FR-02 | Role-based access control; users reach only data they are authorised for (students: own bookings; faculty: own bookings and slots; admin: management pages). | Must |
+| FR-03 | A student books an available slot on a future date with a purpose of 5–150 characters (notes up to 500). | Must |
+| FR-04 | A slot that is already Pending or Approved for that date cannot be booked again. | Must |
+| FR-05 | Faculty publish non-overlapping slots and approve, decline, or complete bookings. | Must |
+| FR-06 | Admins create faculty accounts, deactivate / delete users (never the last admin), and export the consultation report as CSV. | Must |
+| FR-07 | Inputs are validated on the client and on the server. | Must |
 
 ## 3. Non-Functional Requirements
 
-* **Security:** Passwords must be handled securely (hashed with bcrypt), and environment configuration must be protected (using `.env` and excluding it from version control).
-* **Usability:** The user interface must be responsive, clean, and intuitive across standard desktop and mobile browsers.
-* **Reliability & Performance:** Database queries should execute quickly, and the Node.js/Express server must handle concurrent user requests smoothly via XAMPP/MySQL.
+| Id | Requirement | Priority |
+| --- | --- | --- |
+| NFR-01 | Security: bcrypt password hashing, CSRF token on every POST, prepared statements, session cookies httpOnly/sameSite/secure, secrets only in environment variables. | Must |
+| NFR-02 | Usability: responsive layout, usable by keyboard with visible focus, status never shown by colour alone. | Should |
+| NFR-03 | Reliability: a failing request never stops the server; users never see technical error text. | Should |
 
 ## 4. Use Cases
 
-* **UC1: Student Consultation Booking**
-  * *Actor:* Student
-  * *Description:* A student logs in, views available faculty time slots, selects a desired time, and submits a booking request.
-* **UC2: Faculty Appointment Review**
-  * *Actor:* Faculty Member
-  * *Description:* A faculty member logs into their dashboard, reviews incoming student booking requests, and manages their schedule (Approve/Decline).
-* **UC3: Admin User Management**
-  * *Actor:* Administrator
-  * *Description:* An admin logs in to create new faculty accounts and monitor the overall system activity.
+* **UC1 Student consultation booking** — a student logs in, views faculty slots, selects one, submits a request.
+* **UC2 Faculty appointment review** — a faculty member reviews incoming requests and approves/declines/completes them.
+* **UC3 Admin user management** — an admin creates faculty accounts and monitors activity.

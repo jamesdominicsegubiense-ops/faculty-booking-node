@@ -1,0 +1,133 @@
+=== RUN 1 (2026-12-20T02:29:52Z) npx vitest run --reporter=verbose ===
+
+ RUN  v5.1.2 /home/claude/proj
+
+ ✓ tests/routes.test.js > public routes > GET /health reports ok 23ms
+ ✓ tests/routes.test.js > public routes > GET / lists faculty for an anonymous visitor 21ms
+ ✓ tests/routes.test.js > public routes > unknown URL returns the 404 page 4ms
+ ✓ tests/routes.test.js > anonymous access > redirects an anonymous user away from /my-bookings 4ms
+ ✓ tests/routes.test.js > anonymous access > redirects an anonymous user away from /faculty/dashboard 3ms
+ ✓ tests/routes.test.js > anonymous access > redirects an anonymous user away from /admin/dashboard 2ms
+ ✓ tests/routes.test.js > anonymous access > refuses a booking when not logged in (401) 12ms
+ ✓ tests/routes.test.js > authentication > logs in a student and lands on the home page 82ms
+ ✓ tests/routes.test.js > authentication > sends faculty to their dashboard and admin to the admin dashboard 146ms
+ ✓ tests/routes.test.js > authentication > rejects a wrong password with 401 and a generic message 74ms
+ ✓ tests/routes.test.js > authentication > treats ' OR 1=1 -- as an ordinary (wrong) e-mail, not as SQL 8ms
+ ✓ tests/routes.test.js > authentication > refuses a login POST without a CSRF token (403) 3ms
+ ✓ tests/routes.test.js > authentication > registers a new student, always with role student, even if role=admin is posted 78ms
+ ✓ tests/routes.test.js > authentication > rejects a duplicate e-mail with 422 and keeps what was typed 7ms
+ ✓ tests/routes.test.js > authentication > logout is POST-only and ends the session 85ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > rejects a too-short purpose with 422 and the exact message 3ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > refuses a POST without a CSRF token (403) 2ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > rejects a date that does not match the slot (422) 3ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > creates a Pending booking for a valid request 6ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > blocks a double booking of the same slot (409) 81ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > does not echo database error text to the user 3ms
+ ✓ tests/routes.test.js > ownership and roles > student s2 cannot cancel s1's booking 7, and it still exists 80ms
+ ✓ tests/routes.test.js > ownership and roles > student s2's My Bookings never shows s1's booking 76ms
+ ✓ tests/routes.test.js > ownership and roles > faculty2 cannot approve faculty1's booking 7 83ms
+ ✓ tests/routes.test.js > ownership and roles > faculty1 can approve their own booking 7, and only Pending -> Approved 86ms
+ ✓ tests/routes.test.js > ownership and roles > a student is refused the admin dashboard with 403 75ms
+ ✓ tests/routes.test.js > ownership and roles > a student is refused the faculty dashboard with 403 74ms
+ ✓ tests/routes.test.js > ownership and roles > a faculty member is refused the admin dashboard with 403 73ms
+ ✓ tests/routes.test.js > ownership and roles > admin can open the dashboard (activity log table exists) and the report 84ms
+ ✓ tests/routes.test.js > ownership and roles > admin CSV export starts with a UTF-8 BOM and contains faculty names 74ms
+ ✓ tests/routes.test.js > ownership and roles > a new student sees the empty state, not a blank table 75ms
+ ✓ tests/validation.test.js > validateBooking > accepts a valid booking 2ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 4 characters (below minimum) -> valid: false 1ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 5 characters (exact minimum) -> valid: true 0ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 150 characters (exact maximum) -> valid: true 0ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 151 characters (above maximum) -> valid: false 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects an empty purpose 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects a purpose that is only spaces 0ms
+ ✓ tests/validation.test.js > validateBooking > trims surrounding whitespace before measuring 0ms
+ ✓ tests/validation.test.js > validateBooking > accepts ñ and apostrophes 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects a date in the past but accepts today 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects a malformed date 0ms
+ ✓ tests/validation.test.js > validateBooking > allows notes of exactly 500 characters and rejects 501 0ms
+ ✓ tests/validation.test.js > validateBooking > handles a missing body without throwing 0ms
+ ✓ tests/validation.test.js > validateRegistration > accepts a valid registration and lower-cases the e-mail 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 7 characters -> valid: false 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 8 characters -> valid: true 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 72 characters -> valid: true 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 73 characters -> valid: false 0ms
+ ✓ tests/validation.test.js > validateRegistration > rejects mismatched passwords 0ms
+ ✓ tests/validation.test.js > validateRegistration > rejects an invalid e-mail 0ms
+ ✓ tests/validation.test.js > validateRegistration > never returns a role (role is not user-selectable) 0ms
+ ✓ tests/validation.test.js > validateRegistration > handles a missing body without throwing 0ms
+ ✓ tests/validation.test.js > csvCell > quotes commas and doubles quotes 0ms
+ ✓ tests/validation.test.js > csvCell > neutralises spreadsheet formulas 0ms
+ ✓ tests/validation.test.js > csvCell > keeps ñ unchanged and null as empty 0ms
+
+ Test Files  2 passed (2)
+      Tests  56 passed (56)
+   Start at  10:29:48
+   Duration  1.98s (tests 91%, import 8%, worker 1%)
+
+
+=== RUN 2 (immediately after; database rebuilt by reset script) ===
+
+ RUN  v5.1.2 /home/claude/proj
+
+ ✓ tests/routes.test.js > public routes > GET /health reports ok 25ms
+ ✓ tests/routes.test.js > public routes > GET / lists faculty for an anonymous visitor 21ms
+ ✓ tests/routes.test.js > public routes > unknown URL returns the 404 page 4ms
+ ✓ tests/routes.test.js > anonymous access > redirects an anonymous user away from /my-bookings 4ms
+ ✓ tests/routes.test.js > anonymous access > redirects an anonymous user away from /faculty/dashboard 3ms
+ ✓ tests/routes.test.js > anonymous access > redirects an anonymous user away from /admin/dashboard 2ms
+ ✓ tests/routes.test.js > anonymous access > refuses a booking when not logged in (401) 12ms
+ ✓ tests/routes.test.js > authentication > logs in a student and lands on the home page 81ms
+ ✓ tests/routes.test.js > authentication > sends faculty to their dashboard and admin to the admin dashboard 147ms
+ ✓ tests/routes.test.js > authentication > rejects a wrong password with 401 and a generic message 73ms
+ ✓ tests/routes.test.js > authentication > treats ' OR 1=1 -- as an ordinary (wrong) e-mail, not as SQL 8ms
+ ✓ tests/routes.test.js > authentication > refuses a login POST without a CSRF token (403) 4ms
+ ✓ tests/routes.test.js > authentication > registers a new student, always with role student, even if role=admin is posted 76ms
+ ✓ tests/routes.test.js > authentication > rejects a duplicate e-mail with 422 and keeps what was typed 8ms
+ ✓ tests/routes.test.js > authentication > logout is POST-only and ends the session 87ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > rejects a too-short purpose with 422 and the exact message 3ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > refuses a POST without a CSRF token (403) 2ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > rejects a date that does not match the slot (422) 3ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > creates a Pending booking for a valid request 6ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > blocks a double booking of the same slot (409) 81ms
+ ✓ tests/routes.test.js > POST /book-action as student s1 > does not echo database error text to the user 3ms
+ ✓ tests/routes.test.js > ownership and roles > student s2 cannot cancel s1's booking 7, and it still exists 80ms
+ ✓ tests/routes.test.js > ownership and roles > student s2's My Bookings never shows s1's booking 76ms
+ ✓ tests/routes.test.js > ownership and roles > faculty2 cannot approve faculty1's booking 7 82ms
+ ✓ tests/routes.test.js > ownership and roles > faculty1 can approve their own booking 7, and only Pending -> Approved 86ms
+ ✓ tests/routes.test.js > ownership and roles > a student is refused the admin dashboard with 403 75ms
+ ✓ tests/routes.test.js > ownership and roles > a student is refused the faculty dashboard with 403 74ms
+ ✓ tests/routes.test.js > ownership and roles > a faculty member is refused the admin dashboard with 403 73ms
+ ✓ tests/routes.test.js > ownership and roles > admin can open the dashboard (activity log table exists) and the report 84ms
+ ✓ tests/routes.test.js > ownership and roles > admin CSV export starts with a UTF-8 BOM and contains faculty names 75ms
+ ✓ tests/routes.test.js > ownership and roles > a new student sees the empty state, not a blank table 78ms
+ ✓ tests/validation.test.js > validateBooking > accepts a valid booking 2ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 4 characters (below minimum) -> valid: false 0ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 5 characters (exact minimum) -> valid: true 0ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 150 characters (exact maximum) -> valid: true 0ms
+ ✓ tests/validation.test.js > validateBooking > purpose of 151 characters (above maximum) -> valid: false 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects an empty purpose 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects a purpose that is only spaces 0ms
+ ✓ tests/validation.test.js > validateBooking > trims surrounding whitespace before measuring 0ms
+ ✓ tests/validation.test.js > validateBooking > accepts ñ and apostrophes 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects a date in the past but accepts today 0ms
+ ✓ tests/validation.test.js > validateBooking > rejects a malformed date 0ms
+ ✓ tests/validation.test.js > validateBooking > allows notes of exactly 500 characters and rejects 501 0ms
+ ✓ tests/validation.test.js > validateBooking > handles a missing body without throwing 0ms
+ ✓ tests/validation.test.js > validateRegistration > accepts a valid registration and lower-cases the e-mail 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 7 characters -> valid: false 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 8 characters -> valid: true 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 72 characters -> valid: true 0ms
+ ✓ tests/validation.test.js > validateRegistration > password of 73 characters -> valid: false 0ms
+ ✓ tests/validation.test.js > validateRegistration > rejects mismatched passwords 0ms
+ ✓ tests/validation.test.js > validateRegistration > rejects an invalid e-mail 0ms
+ ✓ tests/validation.test.js > validateRegistration > never returns a role (role is not user-selectable) 0ms
+ ✓ tests/validation.test.js > validateRegistration > handles a missing body without throwing 0ms
+ ✓ tests/validation.test.js > csvCell > quotes commas and doubles quotes 0ms
+ ✓ tests/validation.test.js > csvCell > neutralises spreadsheet formulas 0ms
+ ✓ tests/validation.test.js > csvCell > keeps ñ unchanged and null as empty 0ms
+
+ Test Files  2 passed (2)
+      Tests  56 passed (56)
+   Start at  10:29:50
+   Duration  2.00s (tests 92%, import 8%, worker 1%)
+

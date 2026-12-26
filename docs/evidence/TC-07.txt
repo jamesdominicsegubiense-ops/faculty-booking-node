@@ -1,0 +1,6 @@
+TC-07 — SQL injection string ' OR 1=1 -- in the e-mail field
+Run: 2026-12-20T02:34:41.670Z
+
+=> status 401 no redirect: true
+
+RESULT: Pass

@@ -21,7 +21,10 @@
                     <%= user.full_name %>
                     <em><%= user.role %></em>
                 </span>
-                <a class="btn btn-ghost btn-sm" href="/logout">Logout</a>
+                <form method="post" action="/logout" class="logout-form" style="display:inline;margin:0;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-ghost btn-sm">Logout</button>
+                </form>
             <% } else { %>
                 <a href="/login">Login</a>
                 <a class="btn btn-primary btn-sm" href="/register">Register</a>

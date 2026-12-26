@@ -152,3 +152,161 @@
 <script id="schedule-data" type="application/json">
     <%- JSON.stringify(schedulesByFaculty || {}) %>
 </script>
+
+<!-- MAIN JAVASCRIPT FOR BOOKING -->
+<script>
+    var rawScheduleData = document.getElementById('schedule-data').textContent;
+    window.SCHEDULES = JSON.parse(rawScheduleData || '{}');
+
+    var DAY_INDEX = {
+        Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3,
+        Thursday: 4, Friday: 5, Saturday: 6
+    };
+
+    function nextDateFor(dayName) {
+        var target = DAY_INDEX[dayName];
+        if (target === undefined) { return null; }
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var diff = (target - today.getDay() + 7) % 7;
+        if (diff === 0) { diff = 7; }
+        var d = new Date(today);
+        d.setDate(today.getDate() + diff);
+        return d;
+    }
+
+    function toISO(d) {
+        return d.getFullYear() + '-' +
+            String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0');
+    }
+
+    function fmtTime(t) { return String(t).slice(0, 5); }
+
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.js-book');
+        if (!btn) { return; }
+        ev.preventDefault();
+
+        var card = btn.closest('.faculty-card');
+        var id = card.getAttribute('data-faculty-id');
+        var name = card.getAttribute('data-faculty-name');
+
+        document.getElementById('facultyId').value = id;
+        document.getElementById('scheduleId').value = '';
+        document.getElementById('modalFaculty').textContent = name;
+        document.getElementById('formMsg').textContent = '';
+        document.getElementById('formMsg').className = 'form-msg';
+        document.getElementById('bookingForm').reset();
+        document.getElementById('facultyId').value = id;
+
+        var slotList = document.getElementById('slotList');
+        slotList.innerHTML = '';
+
+        var slots = window.SCHEDULES[id] || [];
+        if (!slots.length) {
+            slotList.innerHTML = '<p class="empty-slots">No published consultation hours yet.</p>';
+        } else {
+            slots.forEach(function (s) {
+                var d = s.slot_date
+                    ? new Date(s.slot_date + 'T00:00:00')
+                    : nextDateFor(s.day_of_week);
+                var slotBtn = document.createElement('button');
+                slotBtn.type = 'button';
+                slotBtn.className = 'slot-btn';
+                slotBtn.setAttribute('data-schedule-id', s.id);
+                slotBtn.setAttribute('data-date', d ? toISO(d) : '');
+                var label = s.slot_date
+                    ? new Date(s.slot_date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+                    : s.day_of_week;
+
+                slotBtn.innerHTML =
+                    '<span class="slot-day">' + label + '</span>' +
+                    '<span class="slot-time">' + fmtTime(s.start_time) + ' – ' + fmtTime(s.end_time) + '</span>';
+                slotList.appendChild(slotBtn);
+            });
+        }
+
+        document.getElementById('bookingModal').style.display = 'grid';
+        document.body.classList.add('modal-open');
+    });
+
+    document.addEventListener('click', function (ev) {
+        var slotBtn = ev.target.closest('.slot-btn');
+        if (!slotBtn) { return; }
+
+        var slotList = document.getElementById('slotList');
+        slotList.querySelectorAll('.slot-btn').forEach(function (b) {
+            b.classList.remove('is-selected');
+        });
+        slotBtn.classList.add('is-selected');
+        document.getElementById('scheduleId').value = slotBtn.getAttribute('data-schedule-id');
+        document.getElementById('bookingDate').value = slotBtn.getAttribute('data-date');
+    });
+
+    window.closeBookingModal = function () {
+        document.getElementById('bookingModal').style.display = 'none';
+        document.body.classList.remove('modal-open');
+    };
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') { window.closeBookingModal(); }
+    });
+
+    window.submitBooking = function (ev) {
+        ev.preventDefault();
+
+        var scheduleId = document.getElementById('scheduleId').value;
+        var msgBox = document.getElementById('formMsg');
+
+        if (!scheduleId) {
+            msgBox.textContent = 'Please pick a time slot first.';
+            msgBox.className = 'form-msg is-error';
+            return false;
+        }
+
+        var submitBtn = document.getElementById('submitBtn');
+        var original = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting…';
+        msgBox.textContent = 'Connecting to server...';
+        msgBox.className = 'form-msg';
+
+        var formData = new URLSearchParams(new FormData(document.getElementById('bookingForm')));
+
+        fetch('/book-action', {
+            method: 'POST',
+            body: formData,
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded'
+            }
+        })
+        .then(async function (r) {
+            var text = await r.text();
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                throw new Error('Something went wrong. Please refresh the page and try again.');
+            }
+        })
+        .then(function (data) {
+            msgBox.textContent = data.message;
+            msgBox.className = 'form-msg ' + (data.ok ? 'is-success' : 'is-error');
+            if (data.ok) {
+                document.querySelector('input[name="purpose"]').value = '';
+                document.querySelector('textarea[name="notes"]').value = '';
+            }
+        })
+        .catch(function (err) {
+            console.error('Booking Error:', err);
+            msgBox.textContent = err.message; 
+            msgBox.className = 'form-msg is-error';
+        })
+        .finally(function () {
+            submitBtn.disabled = false;
+            submitBtn.textContent = original;
+        });
+
+        return false;
+    };
+</script>

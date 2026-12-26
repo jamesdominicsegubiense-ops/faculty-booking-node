@@ -1,0 +1,6 @@
+TC-26 — Logout is a POST and ends the session
+Run: 2026-12-20T02:34:42.306Z
+
+=> GET /logout 404 | POST /logout 303 | then /my-bookings -> 302 /login
+
+RESULT: Pass

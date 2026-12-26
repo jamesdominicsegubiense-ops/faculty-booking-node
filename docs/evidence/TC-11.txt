@@ -1,0 +1,7 @@
+TC-11 — Valid booking is created as Pending
+Run: 2026-12-20T02:34:41.837Z
+
+=> status 200 {"ok":true,"message":"Request submitted! Wait for faculty to review.","booking_id":1,"status":"Pending"}
+DB row: {"status":"Pending","purpose":"Peñafiel O'Brien thesis"}
+
+RESULT: Pass

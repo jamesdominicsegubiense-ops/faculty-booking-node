@@ -1,0 +1,6 @@
+TC-08 — Registration form cannot choose a role (role=admin posted)
+Run: 2026-12-20T02:34:41.744Z
+
+=> stored role = student
+
+RESULT: Pass

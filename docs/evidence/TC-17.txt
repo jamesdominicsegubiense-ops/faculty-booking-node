@@ -1,0 +1,6 @@
+TC-17 — POST without a CSRF token is refused (403)
+Run: 2026-12-20T02:34:42.010Z
+
+=> status 403
+
+RESULT: Pass

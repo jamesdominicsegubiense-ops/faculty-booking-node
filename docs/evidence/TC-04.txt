@@ -1,0 +1,6 @@
+TC-04 — Register with an e-mail that already exists
+Run: 2026-12-20T02:34:41.517Z
+
+=> status 422 | message shown: true
+
+RESULT: Pass

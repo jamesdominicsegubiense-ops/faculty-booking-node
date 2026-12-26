@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const router = express.Router();
 const pool = require('../config/database');
 const { requireRole } = require('../middleware/auth');
+const { csvCell, EMAIL_RE, DATE_RE, MODES } = require('../lib/validation');
 
 const DEPARTMENTS = [
     'Computer Science', 'Information Technology', 'Information System',
@@ -52,17 +53,21 @@ router.get('/dashboard', async (req, res) => {
 /* ---------- CREATE FACULTY ---------- */
 router.post('/create-faculty', async (req, res) => {
     const me = req.session.user;
-    const { full_name, email, password, department, office_location, consultation_mode } = req.body;
+    const { full_name, password, department, office_location, consultation_mode } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
-    if (!full_name || !email || !password || password.length < 8 || !DEPARTMENTS.includes(department)) {
+    if (!full_name || full_name.length > 100 || !EMAIL_RE.test(email) || email.length > 150
+        || !password || password.length < 8 || password.length > 72
+        || !DEPARTMENTS.includes(department) || !MODES.includes(consultation_mode)
+        || (office_location || '').length > 100) {
         req.flash('error', 'Please fill all required fields correctly.');
-        return res.redirect('/admin/dashboard');
+        return res.redirect(303, '/admin/dashboard');
     }
 
     const [existing] = await pool.query('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
     if (existing.length) {
         req.flash('error', 'That email is already registered.');
-        return res.redirect('/admin/dashboard');
+        return res.redirect(303, '/admin/dashboard');
     }
 
     const conn = await pool.getConnection();
@@ -92,7 +97,7 @@ router.post('/create-faculty', async (req, res) => {
         console.error(err);
         req.flash('error', 'Could not create faculty account.');
     }
-    res.redirect('/admin/dashboard');
+    res.redirect(303, '/admin/dashboard');
 });
 
 /* ---------- TOGGLE ACTIVE ---------- */
@@ -102,7 +107,7 @@ router.post('/toggle-active', async (req, res) => {
     
     if (!id || id === me.id) {
         req.flash('error', 'You cannot deactivate your own account.');
-        return res.redirect('/admin/dashboard');
+        return res.redirect(303, '/admin/dashboard');
     }
 
     const [target] = await pool.query('SELECT full_name, is_active FROM users WHERE id = ? LIMIT 1', [id]);
@@ -118,7 +123,7 @@ router.post('/toggle-active', async (req, res) => {
     }
 
     req.flash('success', 'User status updated.');
-    res.redirect('/admin/dashboard');
+    res.redirect(303, '/admin/dashboard');
 });
 
 /* ---------- DELETE USER ---------- */
@@ -128,20 +133,20 @@ router.post('/delete-user', async (req, res) => {
 
     if (!id || id === me.id) {
         req.flash('error', 'You cannot delete your own account.');
-        return res.redirect('/admin/dashboard');
+        return res.redirect(303, '/admin/dashboard');
     }
 
     const [target] = await pool.query('SELECT role, full_name FROM users WHERE id = ? LIMIT 1', [id]);
     if (!target.length) {
         req.flash('error', 'User not found.');
-        return res.redirect('/admin/dashboard');
+        return res.redirect(303, '/admin/dashboard');
     }
 
     if (target[0].role === 'admin') {
         const [[{ c }]] = await pool.query("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'");
         if (c <= 1) {
             req.flash('error', 'Cannot delete the last remaining admin.');
-            return res.redirect('/admin/dashboard');
+            return res.redirect(303, '/admin/dashboard');
         }
     }
 
@@ -153,18 +158,19 @@ router.post('/delete-user', async (req, res) => {
     );
 
     req.flash('success', 'User deleted.');
-    res.redirect('/admin/dashboard');
+    res.redirect(303, '/admin/dashboard');
 });
 
 /* ---------- EDIT USER ---------- */
 router.post('/edit-user', async (req, res) => {
     const me = req.session.user;
-    const { user_id, full_name, email, role, new_password, department } = req.body;
+    const { user_id, full_name, role, new_password, department } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
     const id = parseInt(user_id, 10);
     if (!id) {
         req.flash('error', 'Invalid user ID.');
-        return res.redirect('/admin/dashboard');
+        return res.redirect(303, '/admin/dashboard');
     }
 
     const errors = [];
@@ -192,7 +198,7 @@ router.post('/edit-user', async (req, res) => {
 
     if (errors.length > 0) {
         req.flash('error', errors.join(' '));
-        return res.redirect('/admin/dashboard');
+        return res.redirect(303, '/admin/dashboard');
     }
 
     const conn = await pool.getConnection();
@@ -240,7 +246,7 @@ router.post('/edit-user', async (req, res) => {
         req.flash('error', 'Could not update user.');
     }
 
-    res.redirect('/admin/dashboard');
+    res.redirect(303, '/admin/dashboard');
 });
 
 /* ---------- FACULTY REPORT ---------- */
@@ -286,23 +292,15 @@ router.get('/faculty-report', async (req, res) => {
 
 /* ---------- EXPORT FACULTY REPORT AS CSV ---------- */
 router.get('/faculty-report/export', async (req, res) => {
-    const from = req.query.from || '';
-    const to = req.query.to || '';
+    const from = DATE_RE.test(req.query.from || '') ? req.query.from : '';
+    const to = DATE_RE.test(req.query.to || '') ? req.query.to : '';
 
     let dateWhere = '';
-    let params = [];
-    if (from && to) {
-        dateWhere = ' AND b.booking_date >= ? AND b.booking_date <= ?';
-        params = [from, to];
-    } else if (from) {
-        dateWhere = ' AND b.booking_date >= ?';
-        params = [from];
-    } else if (to) {
-        dateWhere = ' AND b.booking_date <= ?';
-        params = [to];
-    }
+    const params = [];
+    if (from) { dateWhere += ' AND b.booking_date >= ?'; params.push(from); }
+    if (to)   { dateWhere += ' AND b.booking_date <= ?'; params.push(to); }
 
-    const sql = `
+    const [rows] = await pool.query(`
         SELECT u.full_name, u.email, p.department, p.consultation_mode,
                COUNT(b.id) AS total_requests,
                SUM(CASE WHEN b.status='Pending' THEN 1 ELSE 0 END) AS pending_count,
@@ -316,44 +314,20 @@ router.get('/faculty-report/export', async (req, res) => {
         WHERE u.role = 'faculty'
         GROUP BY u.id, u.full_name, u.email, p.department, p.consultation_mode
         ORDER BY completed_count DESC, total_requests DESC, u.full_name
-    `;
+    `, params);
 
-    const [rows] = await pool.query(sql, params);
-
-    const header = 'Faculty Name,Email,Department,Consultation Mode,Total Requests,Pending,Approved,Completed,Declined,Last Consultation';
-    const csvLines = [header];
-
-    function escapeCsv(val) {
-        if (val === null || val === undefined) return '';
-        let s = String(val);
-        if (s.indexOf('"') !== -1 || s.indexOf(',') !== -1 || s.indexOf('\n') !== -1) {
-            s = '"' + s.replace(/"/g, '""') + '"';
-        }
-        return s;
+    const lines = ['Faculty Name,Email,Department,Consultation Mode,Total Requests,Pending,Approved,Completed,Declined,Last Consultation'];
+    for (const r of rows) {
+        lines.push([
+            r.full_name, r.email, r.department, r.consultation_mode,
+            r.total_requests, r.pending_count, r.approved_count, r.completed_count, r.declined_count,
+            r.last_consultation || '',
+        ].map(csvCell).join(','));
     }
-
-    for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        const line = [
-            escapeCsv(r.full_name),
-            escapeCsv(r.email),
-            escapeCsv(r.department),
-            escapeCsv(r.consultation_mode),
-            r.total_requests,
-            r.pending_count,
-            r.approved_count,
-            r.completed_count,
-            r.declined_count,
-            escapeCsv(r.last_consultation || '')
-        ].join(',');
-        csvLines.push(line);
-    }
-
-    const csvString = csvLines.join('\n');
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="faculty-report.csv"');
-    res.send(csvString);
+    res.send('\uFEFF' + lines.join('\n')); // BOM so Excel reads ñ correctly
 });
 
 module.exports = router;

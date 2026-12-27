@@ -1,29 +1,99 @@
-# Pre-deployment audit — 2026-12-20 (Node v22.23.5, local run; repeat on your own machine before turning in)
+﻿# Pre-deployment audit - 2026-12-27T10:24:49 (Node v24.19.0, Windows)
 
-$ git log -p | grep -iE "password|secret|token|api[_-]?key" | head
-             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
--                <span>Temporary password</span>
--                <input type="text" name="password" minlength="8" required value="<%= Math.random().toString(36).slice(2,10) %>">
-+            <label class="field"><span>Temporary password</span><input type="text" name="password" minlength="8" required value="<%= Math.random().toString(36).slice(2,10) %>"><small class="muted small">Share this with the faculty member.</small></label>
-                                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
--                <span>New password <em>(leave blank to keep current)</em></span>
--                <input type="text" name="new_password" minlength="8" placeholder="Optional — min 8 chars">
-+            <label class="field"><span>New password <em>(leave blank to keep current)</em></span><input type="text" name="new_password" minlength="8" placeholder="Optional — min 8 chars"></label>
+$ git log -p (history scan, test-run.txt excluded): first 10 hits of password|secret|token|api key
+DB_PASSWORD=
+-SESSION_SECRET=change-this-to-a-long-random-string-please-make-it-unique
++SESSION_SECRET=
++DB_PASSWORD=
++SESSION_SECRET=test-only-secret-not-for-production
++8. Open `.env`. Set `DB_USER` and `DB_PASSWORD` for your MySQL user. Generate a secret and paste it after `SESSION_SECRET=`:
++Demo accounts from step 6 (invented data, **development only** — all share one password, `password123`):
++| `DB_USER` / `DB_PASSWORD` | MySQL credentials (never commit the password) | `root` / *(blank)* |
++| `SESSION_SECRET` | Long random string; the app refuses to start in production without it | *(generate)* |
++Every POST needs the session's `_csrf` token. Wrong role → 403; not logged in → redirect to `/login`.
 
-Reading: every hit is a form field name, a variable name, or the placeholder in .env.example — no real secret value in history.
+$ git log -p (strict scan: a secret word followed by an assigned value of 8+ characters)
+-        const passwordInput = document.getElementById('regPassword');
++            _csrf, full_name: 'Copy Cat', email: 's1@my.cspc.edu.ph', password: 'test-password', password_confirm: 'test-password',
++            const res = await agent.post('/login').type('form').send({ _csrf, email, password: 'test-password' });
++            password: 'test-password', password_confirm: 'test-password', role: 'admin',
++        await a.post('/register').type('form').send({ _csrf, full_name: 'Other Student', email: m, password: 'test-password', password_confirm: 'test-password' });
++        await a.post('/register').type('form').send({ _csrf, full_name: 'Role Tester', email: m, password: 'test-password', password_confirm: 'test-password', role: 'admin' });
++        await a.post('/register').type('form').send({ _csrf, full_name: 'Second Student', email: m, password: 'test-password', password_confirm: 'test-password' });
++        await adm.a.post('/admin/create-faculty').type('form').send({ _csrf: t, full_name: 'Nueva Peñalosa', email: m, password: 'temp-pass-1', department: 'Computer Science', consultation_mode: 'Hybrid' });
++        const passwordInput = document.getElementById('regPassword');
++        const r = await a.post('/register').type('form').send({ _csrf, full_name: "Ana O'Brien Peñafiel", email: s1mail, password: 'test-password', password_confirm: 'test-password' });
++        const r = await a.post('/register').type('form').send({ _csrf, full_name: 'Copy Cat', email: 'mark.villanueva@student.edu', password: 'test-password', password_confirm: 'test-password' });
++        const r = await a.post('/register').type('form').send({ _csrf, full_name: 'Test Eight', email: `eight.${stamp}@my.cspc.edu.ph`, password: 'abcdefgh', password_confirm: 'abcdefgh' });
++        const r = validateRegistration({ ...good, password_confirm: 'different1' });
++        const res = await agent.post('/login').type('form').send({ _csrf, email: 's1@my.cspc.edu.ph', password: 'test-password' });
++        const res = await agent.post('/login').type('form').send({ _csrf, email: 's1@my.cspc.edu.ph', password: 'wrong-password' });
++        const res = await request(app).post('/login').type('form').send({ email: 's1@my.cspc.edu.ph', password: 'test-password' });
++        expect(validateRegistration({ ...good, password, password_confirm: password }).valid).toBe(expected);
++    const good = { full_name: 'Ana Reyes', email: 'ana@my.cspc.edu.ph', password: 'longenough1', password_confirm: 'longenough1' };
++| TC-01 | Register a new student with valid data | Functional | Not logged in; e-mail not yet registered | 1. Open /register 2. Full name = "Ana O'Brien Peñafiel" 3. E-mail = tc.student.1@my.cspc.edu.ph 4. Password = test-password, Confirm = test-password 5. Submit | Redirect to / with flash "Welcome! Your account was created." A row exists in users with role = student. | FR-01 | AI-1 | status 303 redirect / role student | Pass | docs/evidence/TC-01.txt + TC-01.png (screenshot to add) |
++| TC-06 | Wrong password gives a generic error | Negative | Student account exists | 1. Open /login 2. E-mail = mark.villanueva@student.edu 3. Password = wrong-password 4. Submit | Status 401. Message "Invalid email or password." (does not say which one is wrong). E-mail kept in the field. | FR-01 | AI-1 | status 401; generic message: true | Pass | docs/evidence/TC-06.txt + TC-06.png (screenshot to add) |
++| TC-22 | Admin creates a faculty account | Functional | Logged in as A1 (admin) admin@university.edu | 1. On /admin/dashboard fill Create faculty: Name = Nueva Peñalosa, E-mail = newfac@university.edu, Password = temp-pass-1, Department = Computer Science, Mode = Hybrid 2. Submit | Flash "Faculty account for Nueva Peñalosa created." users row with role faculty; activity log entry added. | FR-06 | — | role faculty | Pass | docs/evidence/TC-22.txt + TC-22.png (screenshot to add) |
++async function loginAs(email, password = 'test-password') {
++const login = async (email, password = 'password123') => {
++SESSION_SECRET=change-this-to-a-long-random-string-please-make-it-unique
++SESSION_SECRET=test-only-secret-not-for-production
+-SESSION_SECRET=change-this-to-a-long-random-string-please-make-it-unique
+
+$ git log --all --name-only (was a .env or .env.test file ever committed?)
+matches: 0
 
 $ npm audit --audit-level=high
+# npm audit report
+
+minimatch  7.0.0 - 11.0.7
 Severity: moderate
+minimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249
+minimatch: minimatch.escape() output matches more or less than the literal input - https://github.com/advisories/GHSA-c859-jr93-m5j4
+fix available via `npm audit fix`
+node_modules/nodemon/node_modules/minimatch
+  nodemon  >=3.1.12
+  Depends on vulnerable versions of minimatch
+  node_modules/nodemon
+
 2 moderate severity vulnerabilities
-exit code: 0 (0 = no high or critical findings; 2 moderate remain in nodemon, a dev-only tool)
 
-$ npm ci --omit=dev && npm start   (NODE_ENV=production, throwaway copy)
-23 packages are looking for funding
-  run `npm fund` for details
+To address all issues, run:
+  npm audit fix
 
-found 0 vulnerabilities
+$ npm ci --omit=dev && npm start   (NODE_ENV=production, PORT=3300)
 server log: Faculink running at http://localhost:3300
-GET /health -> {"status":"ok"} (HTTP 200)
-GET /my-bookings -> HTTP 302 Location: http://localhost:3300/login
+
+$ curl.exe -i http://localhost:3300/health
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 15
+ETag: W/"f-VaSQ4oDUiZblZNAEkkN+sX+q3Sg"
+Date: Sun, 27 Dec 2026 02:26:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok"}
+
+$ curl.exe -i http://localhost:3300/my-bookings
+HTTP/1.1 302 Found
+X-Powered-By: Express
+Location: /login
+Vary: Accept
+Content-Type: text/plain; charset=utf-8
+Content-Length: 28
+Date: Sun, 27 Dec 2026 02:26:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+Found. Redirecting to /login
+
+Reading:
+- The first scan shows only variable names (empty DB_PASSWORD= and SESSION_SECRET= placeholders) and README text.
+- The strict scan shows only fake test fixtures (test-password, temp-pass-1), a front-end variable name (passwordInput), the demo seed password documented as development only, and SESSION_SECRET=test-only-secret-not-for-production in .env.test.example.
+- SESSION_SECRET=change-this-to-a-long-random-string-please-make-it-unique was a placeholder in an earlier .env.example, replaced with an empty value. It was never a real secret.
+- No .env or .env.test file was ever committed (matches: 0).
+- npm audit: no high or critical findings. The 2 moderate findings (minimatch, via nodemon) are in a dev-only tool that is not installed in production.
+- Production-only install (npm ci --omit=dev): the app started, /health returned 200 and /my-bookings redirected to /login.
+Result: PASS

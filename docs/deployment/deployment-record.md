@@ -16,6 +16,7 @@ Commit `<hash>` (main)
 Target `<host> / <app name>`
 Changes first release (Labs 14–16 work)
 Schema applied db/schema.sql
+Sessions stored in MySQL `sessions` table; still logged in after a restart (checked locally on 2026-12-27: `SELECT COUNT(*) FROM sessions;` returned 1 or more)
 Smoke /health 200 · login OK · booking OK · faculty approval OK · logout redirect OK
 Rollback `<the host's command or steps to return to the previous release>`
 

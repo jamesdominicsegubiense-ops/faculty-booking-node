@@ -128,4 +128,6 @@ The group is responsible for understanding and defending every line. Fill in you
 
 ## Licence
 
+MIT. See [LICENSE](LICENSE).
+
 `<choose one, e.g. MIT, or "For coursework use only">`

@@ -1,10 +1,13 @@
 # Defect log — Faculink
 
-> Found by: James Dominic Segubiense (scripted test run + manual testing + code inspection on 2026-12-20 against the original repo commit `16c76fb`, and manual browser testing on 2026-12-26). Assigned to: Charlotte Motion. Retested by: EJ Alberto. Fill in the **commit hash** after committing (`git log --oneline`). Evidence = `docs/evidence/DEF-nnn.png` plus the transcript in `docs/evidence/` where one exists.
+> Found by: James Dominic Segubiense (scripted test run + manual testing + code inspection on 2026-12-20 against the original repo commit `16c76fb`, manual browser testing on 2026-12-26, and Round 2 UAT on 2026-12-28). Assigned to: Charlotte Montion. Retested by: EJ Alberto. Evidence = `docs/evidence/DEF-nnn.png` plus the transcript in `docs/evidence/` where one exists.
 
 | ID | Title | Severity | Priority | Status | Assigned |
 | --- | --- | --- | --- | --- | --- |
-| DEF-018 | Booking modal sends `FormData` without `X-CSRF-Token`, causing 403 on `/book-action` | Major | P1 | Fixed (commit: add hash) | Charlotte Motion |
+| DEF-021 | Faculty dashboard defaults to `All` tab instead of `Pending` and submits Approve/Decline without confirmation | Minor | P3 | Deferred (UAT enhancement; post-freeze; listed in Known Issues) | Charlotte Montion |
+| DEF-020 | Booking modal date picker allows mismatched weekdays without inline helper text | Minor | P3 | Deferred (UAT enhancement; post-freeze; listed in Known Issues) | Charlotte Montion |
+| DEF-019 | Booking modal stays open and clears fields after submit with no booking ID or link to My Bookings | Minor | P3 | Deferred (UAT enhancement; post-freeze; listed in Known Issues) | Charlotte Montion |
+| DEF-018 | Booking modal sends `FormData` without `X-CSRF-Token`, causing 403 on `/book-action` | Major | P1 | Fixed (commit `d953d33`, PR #9) | Charlotte Montion |
 | DEF-017 | public/js/app.js duplicates the booking script that is inlined in views/index.ejs | Trivial | P4 | Deferred (cosmetic; no user impact) | Charlotte Motion |
 | DEF-016 | Temporary password for new faculty is Math.random and shown in a text box | Minor | P3 | Deferred (admin shares it out of band; needs a force-change-password flow; Known issues) | Charlotte Motion |
 | DEF-015 | No rate limit on login attempts | Major | P2 | Deferred (time; mitigated by bcrypt cost and 8-character minimum; listed in Known issues) | Charlotte Motion |
@@ -319,15 +322,66 @@
 - **Steps to reproduce** 1. Log in as student 2. Open `/` and click Book consultation 3. Select a slot, confirm date, enter purpose, and submit
 - **ACTUAL** `POST /book-action` returned status `403 (Forbidden)` with message `"Security token missing or expired. Refresh the page and try again."` because `FormData` sends `multipart/form-data`, which `express.urlencoded()` does not parse
 - **EXPECTED** `POST /book-action` parses `_csrf` and creates the booking with status `200`
-- **Where** `public/js/app.js` (`window.submitBooking`)
+- **Where** `public/js/app.js` (`window.submitBooking`) and `views/index.ejs` inline booking script
 - **Severity** Major (Students cannot submit bookings from the modal)
 - **Priority** P1 (Blocks core booking flow and TC-27)
 - **Traces to** FR-03, NFR-01, TC-11, TC-27
-- **Assigned** Charlotte Motion
-- **Fix** Updated `fetch('/book-action', ...)` to send `URLSearchParams(formData)` with `Content-Type: application/x-www-form-urlencoded` and the `X-CSRF-Token` header
+- **Assigned** Charlotte Montion
+- **Fix** Updated `public/js/app.js` to send `URLSearchParams(formData)` with `Content-Type: application/x-www-form-urlencoded` and the `X-CSRF-Token` header, and updated `views/index.ejs` to send `URLSearchParams` carrying `_csrf` (PR #9, commit `d953d33`)
 - **Evidence** docs/evidence/TC-27-keyboard.png
-- **Status** Fixed
+- **Status** Fixed (`d953d33`)
 - **Retest** 2026-12-26, Pass (retest) — booking submits cleanly in browser, EJ Alberto
 
+## DEF-019
+- **Title** Booking modal stays open and clears fields after submit with no booking ID or link to My Bookings
+- **Found by** Round 2 UAT (P1, silent observers: James Dominic Segubiense, Charlotte Montion, EJ Alberto), 2026-12-28 — **UAT** `docs/round2/uat.md`
+- **Build** Live Render deployment (`https://faculty-booking-node.onrender.com/`, commit `1b7238a`)
+- **Steps to reproduce** 1. Log in as a student 2. Open `/` and click **Book consultation** 3. Select a slot, enter a purpose, and click **Submit request**
+- **ACTUAL** The modal stays open, clears `purpose` and `notes`, and shows `"Request submitted! Wait for faculty to review."` without displaying `booking_id` or a link to `/my-bookings`, causing first-time users to hesitate wondering if the request saved or reset
+- **EXPECTED** Clear confirmation state showing the booking reference ID and a direct **View My Bookings** link/button (or auto-close with flash banner)
+- **Where** `views/index.ejs:291-299` (`public/js/app.js:112-118`)
+- **Severity** Minor (Workaround: press `Esc` or Cancel and open **My Bookings** manually)
+- **Priority** P3 (Deferred post-freeze enhancement; task still completed unaided)
+- **Traces to** FR-03, NFR-02
+- **Assigned** Charlotte Montion
+- **Fix** Deferred past final-week code freeze; planned for next release
+- **Evidence** `docs/round2/uat.md` (Session 1, timestamp `1:18`)
+- **Status** Deferred (listed in README Known Issues)
+- **Retest** Not yet retested (deferred)
+
+## DEF-020
+- **Title** Booking modal date picker allows mismatched weekdays without inline helper text
+- **Found by** Round 2 UAT (P1, silent observers: James Dominic Segubiense, Charlotte Montion, EJ Alberto), 2026-12-28 — **UAT** `docs/round2/uat.md`
+- **Build** Live Render deployment (`https://faculty-booking-node.onrender.com/`, commit `1b7238a`)
+- **Steps to reproduce** 1. Log in as a student 2. Open `/` and open the booking modal 3. Select a recurring weekday slot 4. Inspect **2. Confirm the date** (`#bookingDate`)
+- **ACTUAL** The `<input type="date">` pre-fills a matching date but lets users change it to any weekday with no explanatory hint; choosing another weekday fails on submit with HTTP 422
+- **EXPECTED** Short helper text explaining that the date must match the selected slot's weekday (or limiting choices to valid occurrences)
+- **Where** `views/index.ejs:124-130`
+- **Severity** Minor (Workaround: keep the pre-filled date or select another date on the same weekday)
+- **Priority** P3 (Deferred post-freeze enhancement; task still completed unaided)
+- **Traces to** FR-03, NFR-02
+- **Assigned** Charlotte Montion
+- **Fix** Deferred past final-week code freeze; planned for next release
+- **Evidence** `docs/round2/uat.md` (Session 1, timestamp `0:55`)
+- **Status** Deferred (listed in README Known Issues)
+- **Retest** Not yet retested (deferred)
+
+## DEF-021
+- **Title** Faculty dashboard defaults to `All` tab instead of `Pending` and submits Approve/Decline without confirmation
+- **Found by** Round 2 UAT (P2, silent observers: James Dominic Segubiense, Charlotte Montion, EJ Alberto), 2026-12-28 — **UAT** `docs/round2/uat.md`
+- **Build** Live Render deployment (`https://faculty-booking-node.onrender.com/`, commit `1b7238a`)
+- **Steps to reproduce** 1. Log in as faculty 2. Open `/faculty/dashboard` 3. Click **Approve** or **Decline** on a `Pending` request
+- **ACTUAL** The dashboard opens with the `All` tab selected (mixing completed/declined history with pending items), and **Approve** / **Decline** submit immediately without confirmation (unlike **Mark as done**, which calls `confirm()`)
+- **EXPECTED** Default to the `Pending` tab (or display pending items first) and show a lightweight confirmation prompt before approving or declining
+- **Where** `views/faculty-dashboard.ejs:26-30,80-91`
+- **Severity** Minor (Workaround: select the **Pending** tab first and review the student name before clicking)
+- **Priority** P3 (Deferred post-freeze enhancement; task still completed unaided)
+- **Traces to** FR-05, NFR-02
+- **Assigned** Charlotte Montion
+- **Fix** Deferred past final-week code freeze; planned for next release
+- **Evidence** `docs/round2/uat.md` (Session 2, timestamps `0:19`, `0:36`)
+- **Status** Deferred (listed in README Known Issues)
+- **Retest** Not yet retested (deferred)
+
 ## Summary
-Critical 2 (both fixed) · Major 8 (7 fixed, 1 deferred) · Minor 7 (5 fixed, 2 deferred) · Trivial 1 (deferred). **Every Critical and P1 defect is fixed and retested.**
+Critical 2 (both fixed) · Major 8 (7 fixed, 1 deferred) · Minor 10 (5 fixed, 5 deferred — includes Round 2 UAT items DEF-019, DEF-020, DEF-021) · Trivial 1 (deferred). **Every Critical and P1 defect is fixed and retested.**

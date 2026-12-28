@@ -2,7 +2,7 @@
 
 A web platform where **students** book consultations with **faculty**, faculty manage their availability and requests, and **admins** manage accounts and reports. Built with Node.js, Express, EJS and MySQL.
 
-**Live URL:** `<paste the HTTPS URL here after deployment>`
+**Live URL:** https://faculty-booking-node.onrender.com/
 
 ## Team
 
@@ -97,7 +97,7 @@ The suite has 56 tests (unit tests for validation, route tests for login, CSRF, 
 
 ## Deployment
 
-- **Host:** `<host / app name>` — see `docs/deployment/deployment-record.md`
+- **Host:** Render (`faculty-booking-node`) with managed TLS-enabled MySQL/TiDB — see `docs/deployment/deployment-record.md`
 - **Build command:** `npm ci` · **Start command:** `npm start`
 - **First deploy:** create the managed MySQL database, set every variable from `.env.example` in the host's settings (`NODE_ENV=production`, a freshly generated `SESSION_SECRET`), apply the schema once: `mysql -h <host> -P <port> -u <user> -p <dbname> < db/schema.sql`, deploy, then register an account on the live site and promote it: `UPDATE users SET role='admin' WHERE email='<your e-mail>';`
 - **Schema change:** write a migration file `db/migrations/NNN-description.sql`, run it against the production database, then deploy. Never re-run `schema.sql` on production — it drops the tables.
@@ -105,12 +105,17 @@ The suite has 56 tests (unit tests for validation, route tests for login, CSRF, 
 - **Rolling back:** redeploy the previous commit/release from the host's dashboard.
 - Architecture: `docs/architecture.md` · User guide: `docs/deployment/user-guide.md` · Turnover note: `docs/deployment/turnover.md`
 
-## Known issues (Deferred defects)
+## Known Issues
 
-- **DEF-014** Between 00:00 and 08:00 Philippine time the app still thinks "today" is yesterday (it uses UTC). Workaround: book for tomorrow.
-- **DEF-015** There is no limit on failed login attempts.
-- **DEF-016** The temporary password suggested for a new faculty account is only randomly generated in the browser; share it privately and ask the person to change it.
-- **DEF-017** The booking script exists twice (`public/js/app.js` and inline in `views/index.ejs`); no user impact.
+These open items are documented honestly in plain language and intentionally deferred past the final-week code freeze to protect stability on `main`:
+
+- **DEF-014 — UTC date check (`Minor / P3`):** Between 00:00 and 08:00 Philippine time (`UTC+8`), the server still treats yesterday's UTC date as "today" when validating booking dates. *Workaround:* select the next available day. *Planned fix:* compute "today" explicitly in the `Asia/Manila` timezone.
+- **DEF-015 — No login rate limiting (`Major / P2`):** Repeated wrong password attempts on `POST /login` are not throttled or locked out. *Current mitigation:* passwords are hashed with `bcryptjs` (cost 10) and must be at least 8 characters long. *Planned fix:* add `express-rate-limit` in the next release.
+- **DEF-016 — Predictable temporary faculty password (`Minor / P3`):** When an admin creates a faculty account, the pre-filled temporary password is generated in the browser template using `Math.random()`. *Workaround:* administrators share it privately out of band and ask the faculty member to change it. *Planned fix:* switch to `crypto.randomBytes()` plus a forced-password-change step on first login.
+- **DEF-017 — Duplicate booking script (`Trivial / P4`):** The `submitBooking` logic exists in both `public/js/app.js` and inline inside `views/index.ejs`. There is zero user impact; planned for consolidation in the next maintenance refactor.
+- **DEF-019 — Booking modal stays open after submission (`Minor / P3`, UAT):** After a student submits a consultation request, the modal clears the text inputs and stays open without showing the booking reference ID or a link to **My Bookings**. *Workaround:* close the modal and click **My Bookings** in the top navigation bar to verify the `Pending` status.
+- **DEF-020 — No weekday guidance on booking date input (`Minor / P3`, UAT):** Selecting a slot pre-fills a matching date, but the calendar input allows picking a different weekday without explaining that the date must match the slot's day of the week. *Workaround:* keep the pre-filled date or choose another date on the same weekday.
+- **DEF-021 — Faculty dashboard default filter and instant approve/decline (`Minor / P3`, UAT):** `/faculty/dashboard` opens on the `All` tab rather than `Pending`, and **Approve** / **Decline** submit immediately without a confirmation dialog. *Workaround:* click the **Pending** tab at the top of the list and double-check the student name before clicking.
 
 ## AI-use disclosure
 
@@ -129,5 +134,3 @@ The group is responsible for understanding and defending every line. Fill in you
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
-
-`<choose one, e.g. MIT, or "For coursework use only">`

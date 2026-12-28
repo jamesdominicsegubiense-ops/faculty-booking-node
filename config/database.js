@@ -14,3 +14,7 @@ const pool = mysql.createPool({
     rejectUnauthorized: true
   }
 });
+
+console.log('DB target:', process.env.DB_HOST, process.env.DB_PORT || 4000, process.env.DB_NAME);
+
+module.exports = pool;
